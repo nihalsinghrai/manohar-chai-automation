@@ -1,5 +1,8 @@
 # Manohar Chai: WhatsApp Chai Ordering Bot with UPI Payment Links (n8n)
 
+Demo: https://manohar-chai-dashboard-demo.vercel.app
+Password: chai-demo-2026
+
 An n8n workflow that takes chai orders over WhatsApp, calculates delivery charges by distance, sends a secure UPI payment page to the customer, verifies payment with the customer's UTR, and lets the shop admin confirm orders from a dashboard. Google Sheets is the database. Telegram receives error alerts.
 
 **Keywords:** n8n workflow, WhatsApp ordering bot, chai shop automation, UPI payment link, WhatsApp Business API, Google Sheets database, order management, delivery fee calculator, n8n error handling
