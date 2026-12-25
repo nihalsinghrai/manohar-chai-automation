@@ -1,0 +1,2829 @@
+{
+  "name": "Manohar Chai Ordering (WhatsApp + Admin + Payment)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "id": "053f0ae0-7705-4a3b-9245-e7736c581c84",
+      "name": "WhatsApp Incoming",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        192
+      ],
+      "webhookId": "{{WEBHOOK_ID}}",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "phone",
+              "name": "customerPhone",
+              "type": "string",
+              "value": "={{ $json.messages[0].from }}"
+            },
+            {
+              "id": "text",
+              "name": "messageText",
+              "type": "string",
+              "value": "={{ $json.messages[0].text ? $json.messages[0].text.body : '' }}"
+            },
+            {
+              "id": "msgid",
+              "name": "messageId",
+              "type": "string",
+              "value": "={{ $json.messages[0].id }}"
+            },
+            {
+              "id": "lat",
+              "name": "locLat",
+              "type": "string",
+              "value": "={{ $json.messages[0].location ? $json.messages[0].location.latitude : '' }}"
+            },
+            {
+              "id": "lng",
+              "name": "locLng",
+              "type": "string",
+              "value": "={{ $json.messages[0].location ? $json.messages[0].location.longitude : '' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "53ed2410-1e2a-4924-9f34-9b76256e739a",
+      "name": "Read Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "4"
+        },
+        "options": {}
+      },
+      "id": "b152dd43-d746-4951-9dce-fae3a355fdab",
+      "name": "Read Customers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        192
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "7"
+        },
+        "options": {}
+      },
+      "id": "72359b65-39ce-44b3-848d-67dc17cbca3d",
+      "name": "Read Settings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        192
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "5"
+        },
+        "options": {}
+      },
+      "id": "f0c75daa-52fb-4291-9975-f7f8b366adf5",
+      "name": "Read Products",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        192
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1"
+        },
+        "options": {}
+      },
+      "id": "8d83ce3b-9b5b-42b9-89bb-a7e7be3c00bb",
+      "name": "Read Orders",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        192
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $('Read Message').first().json;\nconst last10 = (s) => String(s || '').replace(/\\D/g, '').slice(-10);\nconst phone = last10(msg.customerPhone);\nconst to = String(msg.customerPhone || '');\nconst rawText = String(msg.messageText || '').trim();\nconst up = rawText.toUpperCase();\nconst msgId = String(msg.messageId || '');\nconst nowIso = new Date().toISOString();\nconst settings = {};\n$('Read Settings').all().forEach(function (i) { if (i.json.Key) settings[i.json.Key] = String(i.json.Value || '').trim(); });\nconst adminPhone = last10(settings.Admin_Number);\nconst upi = settings.Merchant_UPI_ID || '';\nconst minValue = Number(settings.Minimum_Order_Value) || 80;\nconst shopLat = Number(settings.Shop_Lat), shopLng = Number(settings.Shop_Lng);\nconst nearFee = Number(settings.Delivery_Charge_Near_2km) || 20;\nconst farFee = Number(settings.Delivery_Charge_Beyond_2km) || 50;\nconst maxKm = Number(settings.Delivery_Max_Km) || 8;\nconst freeKm = Number(settings.Delivery_Free_Km) || 0;\nconst roadFactor = Number(settings.Delivery_Road_Factor) || 1.3;\nconst shopOk = isFinite(shopLat) && isFinite(shopLng) && shopLat !== 0;\nconst products = $('Read Products').all().map(function (i) { return i.json; }).filter(function (p) { return p.Product_Name && String(p.Active).toLowerCase() === 'yes'; });\nconst isSnack = (p) => String(p.Category || 'Drink').toLowerCase() === 'snack';\nconst customers = $('Read Customers').all().map(function (i) { return i.json; }).filter(function (c) { return c.Customer_ID; });\nconst orders = $('Read Orders').all().map(function (i) { return i.json; }).filter(function (o) { return o.Order_ID; });\nconst isGreeting = /^(hi+|hii+|hello|helo|hey|namaste|hlo|good (morning|evening|afternoon))\\.?$/i.test(rawText);\nconst hasPin = msg.locLat !== undefined && String(msg.locLat) !== '' && String(msg.locLng) !== '';\n\nconst haversineKm = (lat1, lon1, lat2, lon2) => {\n  const R = 6371, toRad = (d) => d * Math.PI / 180;\n  const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);\n  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;\n  return 2 * R * Math.asin(Math.sqrt(a));\n};\n\nconst randBytes = (n) => {\n  try { return require('crypto').randomBytes(n); } catch (e) {\n    const out = []; for (let i = 0; i < n; i++) out.push(Math.floor(Math.random() * 256)); return out;\n  }\n};\nconst ORDER_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';\nconst makeOrderId = (existing) => {\n  for (let attempt = 0; attempt < 20; attempt++) {\n    const bytes = randBytes(6);\n    let code = '';\n    for (let i = 0; i < 6; i++) code += ORDER_CHARS[bytes[i] % ORDER_CHARS.length];\n    const id = 'MC-' + code;\n    if (!existing.has(id)) return id;\n  }\n  return 'MC-' + Date.now().toString(36).toUpperCase().slice(-6);\n};\nconst makeToken = () => {\n  try {\n    const c = require('crypto');\n    return c.randomBytes(24).toString('hex');\n  } catch (e) {\n    let t = '';\n    for (let i = 0; i < 48; i++) t += Math.floor(Math.random() * 16).toString(16);\n    return t;\n  }\n};\n\nconst base = { action: 'ignore', customerTo: '', customerText: '', adminNotify: false, adminText: '', adminNumber: '91' + adminPhone, customerRow: null, orderRow: null, orderItems: [], payment: null, orderUpdate: null };\nconst res = (o) => {\n  const data = Object.assign({}, base, o);\n  if (data.adminNotify && data.adminText) data.adminText += '\\n\\nDashboard: {{DASHBOARD_URL}}';\n  return [{ json: data }];\n};\nif (!phone) return res({});\n\nif (adminPhone && phone === adminPhone) {\n  const m = up.match(/^(PAID|REJECT|PREPARING|READY|COMPLETED|CANCEL)\\s+(MC-[A-Z0-9]+)$/);\n  if (!m) return res({ action: 'reply', customerTo: to, customerText: 'Admin commands: PAID / REJECT / PREPARING / READY / COMPLETED / CANCEL MC-XXXXXX' });\n  const cmd = m[1], oid = m[2];\n  const order = orders.find((o) => o.Order_ID === oid);\n  if (!order) return res({ action: 'reply', customerTo: to, customerText: oid + ' nahi mila.' });\n  const rules = {\n    PAID: { from: ['PAYMENT_PENDING'], to: 'PAYMENT_VERIFIED', pay: 'VERIFIED' },\n    REJECT: { from: ['PAYMENT_PENDING'], to: 'REJECTED', pay: 'REJECTED' },\n    PREPARING: { from: ['PAYMENT_VERIFIED'], to: 'PREPARING', pay: null },\n    READY: { from: ['PREPARING'], to: 'READY', pay: null },\n    COMPLETED: { from: ['READY'], to: 'COMPLETED', pay: null },\n    CANCEL: { from: ['PAYMENT_PENDING', 'PAYMENT_VERIFIED', 'PREPARING', 'READY'], to: 'CANCELLED', pay: null }\n  };\n  const rule = rules[cmd];\n  if (rule.from.indexOf(order.Order_Status) === -1) return res({ action: 'reply', customerTo: to, customerText: oid + ' ka status ' + order.Order_Status + ' hai, ' + cmd + ' allowed nahi hai.' });\n  const cust0 = customers.find((c) => c.Customer_ID === order.Customer_ID);\n  const texts = {\n    PAID: 'Payment mil gaya, shukriya! Aapka order ' + oid + ' confirm hai. Chai bann rahi hai.',\n    REJECT: oid + ' ka payment check nahi ho paya. Sahi UTR bhejein ya humse baat karein.',\n    PREPARING: oid + ' ki chai ban rahi hai.',\n    READY: oid + ' ready hai! Aa jaayein.',\n    COMPLETED: 'Aapka order ' + oid + ' pura ho gaya. Shukriya, Manohar Chai se chai pine ke liye dhanyavad.',\n    CANCEL: oid + ' cancel kar diya gaya hai.'\n  };\n  return res({ action: 'admin', customerTo: cust0 ? String(cust0.WhatsApp_Number) : '', customerText: texts[cmd], adminNotify: true, adminText: 'Done: ' + oid + ' -> ' + rule.to,\n    orderUpdate: { Order_ID: oid, Order_Status: rule.to, Payment_Status: rule.pay || order.Payment_Status, Updated_At: nowIso } });\n}\n\nconst cust = customers.find((c) => last10(c.WhatsApp_Number) === phone) || null;\nif (cust && msgId && String(cust.Last_Message_ID || '') === msgId) return res({ action: 'ignore' });\nlet state = cust ? String(cust.Conversation_State || '') : 'NONE';\nlet draft = { items: [], pending: null };\ntry { const parsed = cust && cust.Draft_Order ? JSON.parse(cust.Draft_Order) : {}; draft = Object.assign({ items: [], pending: null }, parsed); } catch (e) { draft = { items: [], pending: null }; }\n\nconst setCust = (fields) => {\n  const defaults = { Customer_ID: '', WhatsApp_Number: to, Customer_Name: '', Alternate_Number: '', Alt_Consent: 'No', Preferred_Language: 'Hinglish', Consent_Given_At: '', Consent_Version: '', First_Order_Date: '', Last_Order_Date: '', Total_Orders: 0, Erasure_Requested: 'No', Retain_Until: '', Conversation_State: '', Draft_Order: '', Last_Message_ID: msgId };\n  return Object.assign(defaults, cust || {}, { Last_Message_ID: msgId }, fields);\n};\nconst say = (text, fields) => cust ? res({ action: 'upsert', customerTo: to, customerText: text, customerRow: setCust(fields || {}) }) : res({ action: 'reply', customerTo: to, customerText: text });\nconst reply = (text) => res({ action: 'reply', customerTo: to, customerText: text });\nconst welcome = '🙏 *Manohar Chai* mein aapka swagat hai ☕';\nconst keycaps = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣'];\nconst menuList = products.map((p, i) => (keycaps[i] || (i + 1) + '.') + ' ' + p.Product_Name + ' — ₹' + p.Price).join('\\n');\nconst menuText = '*Aaj ka menu* ☕\\n\\n' + menuList + '\\n\\n👉 Product ka number bhejein\\n\\n📌 Minimum order ₹' + minValue + '\\nChai ya coffee zaroor, saath mein biscuit/namkeen le sakte hain.';\nconst noticeText = welcome + '\\n\\nOrder ke liye \"HAAN\" likhein.';\nconst nameAsk = 'Order ke liye aapka naam batayein (zaroori hai).';\nconst numberAsk = 'Apna mobile number bhejiye (order ke liye). Nahi dena ho to SKIP likhein.';\nconst cartText = (d) => {\n  if (!d.items.length) return '';\n  return 'Abhi tak:\\n' + d.items.map((i) => i.qty + ' x ' + i.name + ' = ₹' + (i.qty * i.price)).join('\\n') + '\\n\\n';\n};\nconst findLine = (d, name) => d.items.find((i) => i.name === name);\nconst setLine = (d, p, qty) => {\n  const ex = findLine(d, p.Product_Name);\n  if (qty <= 0) { d.items = d.items.filter((i) => i.name !== p.Product_Name); return; }\n  if (ex) ex.qty = qty; else d.items.push({ name: p.Product_Name, qty: qty, price: Number(p.Price), snack: isSnack(p) });\n};\nconst totals = (d) => {\n  const cups = d.items.filter((i) => !i.snack).reduce((s, i) => s + i.qty, 0);\n  const subtotal = d.items.reduce((s, i) => s + i.qty * i.price, 0);\n  return { cups: cups, subtotal: subtotal };\n};\nconst deliveryAmt = (d) => d.fulfilment === 'DELIVERY' ? (Number(d.deliveryFee) || 0) : 0;\nconst grandTotal = (d) => totals(d).subtotal + deliveryAmt(d);\nconst breakdown = (d) => {\n  const t = totals(d);\n  let s = 'Subtotal ₹' + t.subtotal;\n  if (d.fulfilment === 'DELIVERY') s += '\\nDelivery (' + Number(d.distanceKm).toFixed(2) + ' km) ' + (deliveryAmt(d) === 0 ? 'free' : '₹' + deliveryAmt(d));\n  s += '\\nTotal ₹' + grandTotal(d);\n  return s;\n};\nconst summaryText = (d) => {\n  const lines = d.items.map((i) => i.qty + ' x ' + i.name + ' = ₹' + (i.qty * i.price)).join('\\n');\n  return 'Aapka order:\\n' + lines + '\\n' + breakdown(d) + '\\n\\nSahi hai? \"HAAN\" likhein, badalna ho to \"NAHI\".';\n};\nconst addMoreText = (d) => {\n  const t = totals(d);\n  const left = Math.max(0, minValue - t.subtotal);\n  if (left > 0) return cartText(d) + 'Abhi ₹' + t.subtotal + '. Minimum ₹' + minValue + ' ke liye ₹' + left + ' aur add karein.\\nProduct ka number bhejein (biscuit/namkeen bhi chalega).';\n  return cartText(d) + 'Abhi ₹' + t.subtotal + '. Minimum order pura ho gaya.\\nAur kuch? Product ka number bhejein, ya \"DONE\" likhein.';\n};\nconst pickText = (p, d) => {\n  const unit = isSnack(p) ? 'packet' : 'cups';\n  const ex = findLine(d, p.Product_Name);\n  if (ex) return p.Product_Name + ' abhi ' + ex.qty + ' ' + unit + ' hain.\\nKitne aur ' + unit + ' add karein? Sirf number likhein.\\n(Kam karna ho to pehle hata dein: 0 likhein)';\n  return p.Product_Name + ' (₹' + p.Price + ')\\nKitne ' + unit + '? Sirf number likhein.';\n};\n\nif (up === 'STOP') {\n  if (cust) return res({ action: 'upsert', customerTo: to, customerText: 'Aapka data hata diya gaya hai. Dobara order ke liye \"HAAN\" likhein.', customerRow: setCust({ Erasure_Requested: 'Yes', Conversation_State: '' }) });\n  return reply('Aapka koi data saved nahi hai.');\n}\nif (up.indexOf('STATUS') === 0) {\n  const mm = up.match(/MC-[A-Z0-9]+/);\n  const o = mm ? orders.find((x) => x.Order_ID === mm[0]) : null;\n  if (!cust || !o || o.Customer_ID !== cust.Customer_ID) return reply('Ye order ID aapke account mein nahi mila.');\n  return reply(o.Order_ID + ': ' + o.Order_Status.replace(/_/g, ' ').toLowerCase());\n}\n\nif (!cust) {\n  if (up !== 'HAAN') return reply(noticeText);\n  const newId = 'CU' + String(customers.length + 1).padStart(4, '0');\n  return res({ action: 'upsert', customerTo: to, customerText: nameAsk, customerRow: setCust({ Customer_ID: newId, Consent_Given_At: nowIso, Consent_Version: 'v1', Conversation_State: 'NAME' }) });\n}\n\nif (state === 'NAME') {\n  const name = rawText.slice(0, 40);\n  const validName = name.length >= 2 && !/^\\d+$/.test(name) && !isGreeting && up !== 'HAAN' && up !== 'STOP';\n  if (!validName) return reply('Naam batayein (jaise Rahul). ' + nameAsk);\n  return say('Shukriya ' + name + '! ' + numberAsk, { Customer_Name: name, Conversation_State: 'ALT' });\n}\nif (isGreeting && state !== 'AWAIT_UTR') {\n  return say(welcome + '\\n\\n' + menuText, { Conversation_State: 'ITEMS', Draft_Order: JSON.stringify(draft) });\n}\nif (state === 'ALT') {\n  const digits = rawText.replace(/\\D/g, '');\n  if (digits.length === 10 && rawText.replace(/[\\s+-]/g, '').replace(/^91/, '') === digits) return say(menuText, { Alternate_Number: digits, Alt_Consent: 'Yes', Conversation_State: 'ITEMS', Draft_Order: JSON.stringify(draft) });\n  if (up === 'SKIP') return say(menuText, { Conversation_State: 'ITEMS', Draft_Order: JSON.stringify(draft) });\n  state = 'ITEMS';\n}\nif (state === 'AWAIT_UTR') {\n  if (['CANCEL', 'NAHI', 'RADD', 'BAND'].indexOf(up) !== -1) {\n    const cOid = draft.orderId || '';\n    return res({ action: 'upsert', customerTo: to, customerText: (cOid || 'Aapka order') + ' cancel kar diya gaya hai. Naya order ke liye menu se shuru karein.\\n\\n' + menuText, customerRow: setCust({ Conversation_State: 'ITEMS', Draft_Order: JSON.stringify({ items: [], pending: null }) }), adminNotify: true, adminText: 'Customer ne order ' + cOid + ' cancel kiya. Ise PAID na karein (sheet mein status update karein).' });\n  }\n  const utr = rawText.replace(/\\s/g, '');\n  if (!/^\\d{12}$/.test(utr)) {\n    return reply('UTR sahi nahi hai. UPI payment ke baad app mein 12 digit ka UTR / UPI reference number hota hai (sirf numbers).\\n\\nJaise: 123456789012\\n\\nCancel karna ho to \"CANCEL\" likhein.');\n  }\n  const oid = draft.orderId, amt = draft.total;\n  return res({ action: 'utr', customerTo: to, customerText: 'UTR mil gaya, shukriya! Admin verify karke confirm karega.', customerRow: setCust({ Conversation_State: 'DONE' }),\n    payment: { Payment_ID: 'PAY-' + oid, Order_ID: oid, Amount: amt, UTR_Reference: utr, Payment_Status: 'PENDING_VERIFICATION', Submitted_At: nowIso, Verified_At: '', Verified_By: '' },\n    orderUpdate: { Order_ID: oid, Order_Status: 'PAYMENT_PENDING', Payment_Status: 'PENDING_VERIFICATION', Updated_At: nowIso },\n    adminNotify: true, adminText: 'Naya payment ' + oid + ' Rs ' + amt + ' UTR ' + utr + '.\\nVerify ke baad likhein: PAID ' + oid });\n}\nif (state === 'CONFIRM') {\n  if (up === 'NAHI') return say('Koi baat nahi.\\n\\n' + menuText, { Conversation_State: 'ITEMS', Draft_Order: JSON.stringify({ items: [], pending: null }) });\n  if (up !== 'HAAN') return reply('\"HAAN\" likhein confirm karne ke liye, ya \"NAHI\" badalne ke liye.');\n  const existingIds = new Set(orders.map((o) => String(o.Order_ID)));\n  const oid = makeOrderId(existingIds);\n  const t = totals(draft);\n  const total = grandTotal(draft);\n  const items = draft.items;\n  const token = makeToken();\n  const payLink = '{{DASHBOARD_URL}}/pay?o=' + encodeURIComponent(oid) + '&t=' + token;\n  const orderRow = { Order_ID: oid, Customer_ID: cust.Customer_ID, Order_DateTime: nowIso, Fulfilment: draft.fulfilment, Total_Cups: t.cups, Total_Amount: total, Order_Status: 'PAYMENT_PENDING', Payment_Status: 'PENDING', Updated_At: nowIso, Delivery_Address: draft.address || '', Pay_Token: token };\n  const orderItems = items.map((i) => ({ Order_ID: oid, Product_Name: i.name, Qty: i.qty, Unit_Price: i.price, Line_Total: i.qty * i.price }));\n  return res({ action: 'order', customerTo: to,\n    customerText: 'Order ' + oid + ' ho gaya ✅\\n\\n' + breakdown(draft) + '\\n\\nUPI ID: ' + upi + '\\nUpar QR scan karke exact ₹' + total + ' pay karein.\\n\\nYa ye link khol kar pay karein:\\n' + payLink + '\\n\\nPayment ke baad 12 digit ka UTR / reference number bhejein. Cancel karna ho to \"CANCEL\" likhein.',\n    customerRow: setCust({ Conversation_State: 'AWAIT_UTR', Draft_Order: JSON.stringify({ orderId: oid, total: total, fulfilment: draft.fulfilment }), First_Order_Date: cust.First_Order_Date || nowIso, Last_Order_Date: nowIso, Total_Orders: (Number(cust.Total_Orders) || 0) + 1 }),\n    orderRow: orderRow, orderItems: orderItems, adminNotify: true, adminText: 'Naya order ' + oid + ' Rs ' + total + '\\nSubtotal ₹' + t.subtotal + (draft.fulfilment === 'DELIVERY' ? '\\nDelivery ₹' + deliveryAmt(draft) + ' (' + Number(draft.distanceKm).toFixed(2) + ' km)' : '') + '\\n' + t.cups + ' cups, ' + (draft.fulfilment === 'DELIVERY' ? 'DELIVERY' : 'PICKUP') });\n}\nif (state === 'FULFILMENT') {\n  if (up.indexOf('PICKUP') !== -1) { draft.fulfilment = 'PICKUP'; draft.deliveryFee = 0; return say(summaryText(draft), { Conversation_State: 'CONFIRM', Draft_Order: JSON.stringify(draft) }); }\n  if (up.indexOf('DELIVERY') !== -1) {\n    if (!shopOk) return reply('Abhi delivery available nahi hai. \"pickup\" likhein.');\n    draft.fulfilment = 'DELIVERY';\n    return say('Delivery ke liye apni location bhejein 📍\\n(WhatsApp mein 📎 > Location > Send current location)\\n\\nYa pickup ke liye \"pickup\" likhein.', { Conversation_State: 'LOCATION', Draft_Order: JSON.stringify(draft) });\n  }\n  return reply('\"pickup\" ya \"delivery\" likhein.');\n}\nif (state === 'LOCATION') {\n  if (up === 'PICKUP') { draft.fulfilment = 'PICKUP'; draft.deliveryFee = 0; return say(summaryText(draft), { Conversation_State: 'CONFIRM', Draft_Order: JSON.stringify(draft) }); }\n  if (!hasPin) return reply('Location pin bhejein 📍 (📎 > Location). Ya pickup ke liye \"pickup\" likhein.');\n  const lat = Number(msg.locLat), lng = Number(msg.locLng);\n  const straight = haversineKm(shopLat, shopLng, lat, lng);\n  const km = straight * roadFactor;\n  if (km > maxKm) { draft.fulfilment = ''; return say('Maaf kijiye, aapka area hamari delivery range (' + maxKm + ' km) se bahar hai. Aap \"pickup\" likh kar shop par aa sakte hain.', { Conversation_State: 'FULFILMENT', Draft_Order: JSON.stringify(draft) }); }\n  draft.fulfilment = 'DELIVERY';\n  draft.distanceKm = km;\n  draft.deliveryFee = km <= freeKm ? 0 : (km <= 2 ? nearFee : farFee);\n  draft.address = 'Location: ' + lat.toFixed(6) + ',' + lng.toFixed(6) + ' (approx ' + km.toFixed(2) + ' km)';\n  return say(summaryText(draft), { Conversation_State: 'CONFIRM', Draft_Order: JSON.stringify(draft) });\n}\nif (state === 'QTY') {\n  const p = products[draft.pending];\n  if (!p) { draft.pending = null; return say(menuText, { Conversation_State: 'ITEMS', Draft_Order: JSON.stringify(draft) }); }\n  const q = parseInt(rawText.replace(/\\D/g, ''), 10);\n  if (isNaN(q) || rawText.replace(/\\d/g, '').trim() !== '' || q < 0) return reply(pickText(p, draft));\n  const ex = findLine(draft, p.Product_Name);\n  if (ex && q > 0) setLine(draft, p, ex.qty + q);\n  else setLine(draft, p, q);\n  draft.pending = null;\n  return say(addMoreText(draft), { Conversation_State: 'ITEMS', Draft_Order: JSON.stringify(draft) });\n}\nif (state === 'ITEMS') {\n  if (up === 'DONE') {\n    if (!draft.items.length) return reply(menuText);\n    const t = totals(draft);\n    if (t.cups < 1) return reply('Order mein kam se kam ek chai ya coffee honi chahiye. Biscuit ya namkeen akele order nahi hota. Chai/coffee ka number bhejein.');\n    if (t.subtotal < minValue) return reply('Minimum order ₹' + minValue + ' ka hai. Abhi ₹' + t.subtotal + ' hai. Aur kuch add karein.');\n    const q = shopOk ? 'Pickup lenge ya delivery? (\"pickup\" / \"delivery\")' : 'Pickup lenge? (\"pickup\" likhein)';\n    return say(q, { Conversation_State: 'FULFILMENT', Draft_Order: JSON.stringify(draft) });\n  }\n  if (/^\\d+$/.test(rawText)) {\n    const idx = parseInt(rawText, 10) - 1;\n    const p = products[idx];\n    if (!p) return reply('Menu mein ye number nahi hai.\\n\\n' + menuText);\n    draft.pending = idx;\n    return say(pickText(p, draft), { Conversation_State: 'QTY', Draft_Order: JSON.stringify(draft) });\n  }\n  const parts = rawText.split(/,|\\n|;|\\s+aur\\s+|\\s+and\\s+/i).map((s) => s.trim()).filter(Boolean);\n  const unknown = []; const lines = [];\n  parts.forEach((part) => {\n    const num = part.match(/^(\\d+)\\s*[x*=\\-]\\s*(\\d+)$/i);\n    if (num) { const p = products[parseInt(num[1], 10) - 1]; if (!p) { unknown.push(part); return; } lines.push({ p: p, qty: parseInt(num[2], 10) }); return; }\n    unknown.push(part);\n  });\n  if (unknown.length || !lines.length) return reply('Ye samajh nahi aaya. Product ka number bhejein (jaise 1).\\n\\n' + menuText);\n  lines.forEach((l) => setLine(draft, l.p, l.qty));\n  return say(addMoreText(draft), { Conversation_State: 'ITEMS', Draft_Order: JSON.stringify(draft) });\n}\nreturn say(welcome + '\\n\\n' + menuText, { Conversation_State: 'ITEMS', Draft_Order: JSON.stringify({ items: [], pending: null }) });"
+      },
+      "id": "50f8c234-c2ad-45de-a74c-bf65d1efae35",
+      "name": "Process Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "reply",
+                    "id": "2b6b46ef-fa08-4716-85f0-692ede624eac"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "upsert",
+                    "id": "ae979d9a-53f1-4f13-9f7d-54133ca559ee"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "order",
+                    "id": "c3000591-328a-40c2-9bf1-077e93f50e08"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "utr",
+                    "id": "a1a3b4df-525d-4e4c-9179-09ccb64ed606"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "admin",
+                    "id": "3dd6d7ce-a2ad-4f99-be2c-318434c99fac"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "78ef3670-7eba-46f5-adb2-bcd613439c75",
+      "name": "Route By Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1568,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "{{WHATSAPP_PHONE_NUMBER_ID}}",
+        "recipientPhoneNumber": "={{ $('Process Message').first().json.customerTo }}",
+        "textBody": "={{ $('Process Message').first().json.customerText }}",
+        "additionalFields": {}
+      },
+      "id": "874a0c5c-28b4-4581-ad56-ac2b98cf8f81",
+      "name": "Send Customer",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3136,
+        192
+      ],
+      "executeOnce": true,
+      "webhookId": "{{WEBHOOK_ID}}",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Process Message').first().json.adminNotify }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              },
+              "id": "497313b6-7673-4091-8bbf-ac6a7c81a173"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f880d0e5-fc46-484f-b869-5a651a2e589f",
+      "name": "Notify Admin?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3360,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "{{WHATSAPP_PHONE_NUMBER_ID}}",
+        "recipientPhoneNumber": "={{ $('Process Message').first().json.adminNumber }}",
+        "textBody": "={{ $('Process Message').first().json.adminText }}",
+        "additionalFields": {}
+      },
+      "id": "3e014150-433e-4336-84f6-1fc91f9531a7",
+      "name": "Send Admin",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3584,
+        192
+      ],
+      "webhookId": "{{WEBHOOK_ID}}",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $('Process Message').first().json.customerRow }];"
+      },
+      "id": "31946cec-3a50-4d9d-b6cc-02437758cadd",
+      "name": "Customer Row (Flow)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "4"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Customer_ID"
+          ],
+          "schema": [
+            {
+              "id": "Customer_ID",
+              "displayName": "Customer_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "WhatsApp_Number",
+              "displayName": "WhatsApp_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Alternate_Number",
+              "displayName": "Alternate_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Alt_Consent",
+              "displayName": "Alt_Consent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Preferred_Language",
+              "displayName": "Preferred_Language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Consent_Given_At",
+              "displayName": "Consent_Given_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Consent_Version",
+              "displayName": "Consent_Version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "First_Order_Date",
+              "displayName": "First_Order_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Last_Order_Date",
+              "displayName": "Last_Order_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total_Orders",
+              "displayName": "Total_Orders",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Erasure_Requested",
+              "displayName": "Erasure_Requested",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Retain_Until",
+              "displayName": "Retain_Until",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Conversation_State",
+              "displayName": "Conversation_State",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Draft_Order",
+              "displayName": "Draft_Order",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Last_Message_ID",
+              "displayName": "Last_Message_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "ac5db719-e2f6-465e-b324-6f8e2d4c8c07",
+      "name": "Save Customer",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2912,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $('Process Message').first().json.customerRow }];"
+      },
+      "id": "a83ba845-9d6f-496d-a4c1-c568eb822700",
+      "name": "Customer Row (Order)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "4"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Customer_ID"
+          ],
+          "schema": [
+            {
+              "id": "Customer_ID",
+              "displayName": "Customer_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "WhatsApp_Number",
+              "displayName": "WhatsApp_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Alternate_Number",
+              "displayName": "Alternate_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Alt_Consent",
+              "displayName": "Alt_Consent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Preferred_Language",
+              "displayName": "Preferred_Language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Consent_Given_At",
+              "displayName": "Consent_Given_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Consent_Version",
+              "displayName": "Consent_Version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "First_Order_Date",
+              "displayName": "First_Order_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Last_Order_Date",
+              "displayName": "Last_Order_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total_Orders",
+              "displayName": "Total_Orders",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Erasure_Requested",
+              "displayName": "Erasure_Requested",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Retain_Until",
+              "displayName": "Retain_Until",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Conversation_State",
+              "displayName": "Conversation_State",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Draft_Order",
+              "displayName": "Draft_Order",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Last_Message_ID",
+              "displayName": "Last_Message_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1d6906d7-8d1e-4a8d-a219-4f9ca0b05154",
+      "name": "Save Customer (Order)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2016,
+        192
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $('Process Message').first().json.orderRow }];"
+      },
+      "id": "2d938044-b344-4f51-909d-2b8d477d4f72",
+      "name": "Order Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Order_ID",
+              "displayName": "Order_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_ID",
+              "displayName": "Customer_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order_DateTime",
+              "displayName": "Order_DateTime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fulfilment",
+              "displayName": "Fulfilment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total_Cups",
+              "displayName": "Total_Cups",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total_Amount",
+              "displayName": "Total_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order_Status",
+              "displayName": "Order_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Payment_Status",
+              "displayName": "Payment_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Updated_At",
+              "displayName": "Updated_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Delivery_Address",
+              "displayName": "Delivery_Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Pay_Token",
+              "displayName": "Pay_Token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ok",
+              "displayName": "ok",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "orderUpdate",
+              "displayName": "orderUpdate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customerTo",
+              "displayName": "customerTo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customerText",
+              "displayName": "customerText",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "response",
+              "displayName": "response",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "48d77db0-8ff6-45c9-9d73-8aa9c986d00f",
+      "name": "Save Order",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2464,
+        192
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return ($('Process Message').first().json.orderItems || []).map((r) => ({ json: r }));"
+      },
+      "id": "028e8356-f007-471b-a789-df8f6c232760",
+      "name": "Expand Order Items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "2"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Order_ID",
+              "displayName": "Order_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Product_Name",
+              "displayName": "Product_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Qty",
+              "displayName": "Qty",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Unit_Price",
+              "displayName": "Unit_Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Line_Total",
+              "displayName": "Line_Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "e7bd222c-793a-487c-962f-b757ab162c22",
+      "name": "Save Order Items",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2912,
+        192
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $('Process Message').first().json.customerRow }];"
+      },
+      "id": "d70de46d-7501-4b65-b26a-aaaf53129c3e",
+      "name": "Customer Row (UTR)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "4"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Customer_ID"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "22a1b6cb-f8f2-4fad-ba6d-450c090b4caa",
+      "name": "Save Customer (UTR)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2016,
+        384
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $('Process Message').first().json.payment }];"
+      },
+      "id": "62e64820-d2a4-4e69-9c4e-6a0df763a9ea",
+      "name": "Payment Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "3"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Payment_ID",
+              "displayName": "Payment_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order_ID",
+              "displayName": "Order_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Amount",
+              "displayName": "Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "UTR_Reference",
+              "displayName": "UTR_Reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Payment_Status",
+              "displayName": "Payment_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Submitted_At",
+              "displayName": "Submitted_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Verified_At",
+              "displayName": "Verified_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Verified_By",
+              "displayName": "Verified_By",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "62cad5b2-374e-4f4f-82ef-5ab0c73be8c0",
+      "name": "Save Payment",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2464,
+        384
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $('Process Message').first().json.orderUpdate }];"
+      },
+      "id": "d9281b05-b4f4-4210-99f4-0acdb58157e6",
+      "name": "Order Update Row (Payment)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Order_ID"
+          ],
+          "schema": [
+            {
+              "id": "Order_ID",
+              "displayName": "Order_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_ID",
+              "displayName": "Customer_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order_DateTime",
+              "displayName": "Order_DateTime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fulfilment",
+              "displayName": "Fulfilment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total_Cups",
+              "displayName": "Total_Cups",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total_Amount",
+              "displayName": "Total_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order_Status",
+              "displayName": "Order_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Payment_Status",
+              "displayName": "Payment_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Updated_At",
+              "displayName": "Updated_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Delivery_Address",
+              "displayName": "Delivery_Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Pay_Token",
+              "displayName": "Pay_Token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ok",
+              "displayName": "ok",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "orderUpdate",
+              "displayName": "orderUpdate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customerTo",
+              "displayName": "customerTo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customerText",
+              "displayName": "customerText",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "response",
+              "displayName": "response",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "336a7e47-cd13-490b-b716-769e165bf07d",
+      "name": "Update Order Payment",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2912,
+        384
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $('Process Message').first().json.orderUpdate }];"
+      },
+      "id": "698c408d-127b-4d82-a732-1c344f3c7018",
+      "name": "Order Update Row (Admin)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Order_ID"
+          ],
+          "schema": [
+            {
+              "id": "Order_ID",
+              "displayName": "Order_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_ID",
+              "displayName": "Customer_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order_DateTime",
+              "displayName": "Order_DateTime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fulfilment",
+              "displayName": "Fulfilment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total_Cups",
+              "displayName": "Total_Cups",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total_Amount",
+              "displayName": "Total_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order_Status",
+              "displayName": "Order_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Payment_Status",
+              "displayName": "Payment_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Updated_At",
+              "displayName": "Updated_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Delivery_Address",
+              "displayName": "Delivery_Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Pay_Token",
+              "displayName": "Pay_Token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ok",
+              "displayName": "ok",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "orderUpdate",
+              "displayName": "orderUpdate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customerTo",
+              "displayName": "customerTo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customerText",
+              "displayName": "customerText",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "response",
+              "displayName": "response",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "dcaf5f86-7c33-463d-bdb5-ba6f5355114c",
+      "name": "Update Order Status",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2912,
+        576
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "{{WHATSAPP_PHONE_NUMBER_ID}}",
+        "recipientPhoneNumber": "={{ $('Process Message').first().json.customerTo }}",
+        "messageType": "image",
+        "mediaLink": "={{ 'https://api.qrserver.com/v1/create-qr-code/?size=500x500&margin=20&data=' + encodeURIComponent('upi://pay?pa=' + $('Read Settings').all().find(i => i.json.Key === 'Merchant_UPI_ID').json.Value + '&pn=' + encodeURIComponent('Manohar Chai') + '&am=' + Number($('Process Message').first().json.orderRow.Total_Amount).toFixed(2) + '&cu=INR&tn=' + encodeURIComponent($('Process Message').first().json.orderRow.Order_ID)) }}",
+        "additionalFields": {}
+      },
+      "id": "ca161d45-e848-4b68-9ba6-cc81932ab661",
+      "name": "Send QR Image",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1808,
+        816
+      ],
+      "webhookId": "{{WEBHOOK_ID}}",
+      "executeOnce": true,
+      "credentials": {
+        "whatsAppApi": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "admin/action",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1347ec1c-385f-48fc-99b7-c9a0fea684d8",
+      "name": "Admin Action Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        2608,
+        -1760
+      ],
+      "webhookId": "{{WEBHOOK_ID}}",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Admin Api Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = ($('Admin Action Webhook').first().json.body) || {};\nconst oid = String(body.orderId || '').toUpperCase();\nconst action = String(body.action || '').toUpperCase();\nconst nowIso = new Date().toISOString();\nconst fail = (message) => [{ json: { ok: false, response: { ok: false, message: message } } }];\nif (!/^MC-[A-Z0-9]+$/.test(oid)) return fail('Order ID galat hai.');\nconst rules = {\n  PAID: { from: ['PAYMENT_PENDING'], to: 'PAYMENT_VERIFIED', pay: 'VERIFIED' },\n  REJECT: { from: ['PAYMENT_PENDING'], to: 'REJECTED', pay: 'REJECTED' },\n  PREPARING: { from: ['PAYMENT_VERIFIED'], to: 'PREPARING', pay: null },\n  READY: { from: ['PREPARING'], to: 'READY', pay: null },\n  COMPLETED: { from: ['READY'], to: 'COMPLETED', pay: null },\n  CANCEL: { from: ['PAYMENT_PENDING', 'PAYMENT_VERIFIED', 'PREPARING', 'READY'], to: 'CANCELLED', pay: null }\n};\nconst rule = rules[action];\nif (!rule) return fail('Action galat hai.');\nconst orders = $('Read Orders1').all().map((i) => i.json);\nconst order = orders.find((o) => o.Order_ID === oid);\nif (!order) return fail('Order nahi mila.');\nif (rule.from.indexOf(order.Order_Status) === -1) return fail(oid + ' ka status ' + order.Order_Status + ' hai, ' + action + ' allowed nahi hai.');\nconst custs = $('Read Customers1').all().map((i) => i.json);\nconst cust = custs.find((c) => c.Customer_ID === order.Customer_ID) || {};\nconst texts = {\n  PAID: 'Payment mil gaya, shukriya! Aapka order ' + oid + ' confirm hai. Chai bann rahi hai.',\n  REJECT: oid + ' ka payment check nahi ho paya. Sahi UTR bhejein ya humse baat karein.',\n  PREPARING: oid + ' ki chai ban rahi hai.',\n  READY: oid + ' ready hai! Aa jaayein.',\n  COMPLETED: 'Aapka order ' + oid + ' pura ho gaya. Shukriya, Manohar Chai se chai pine ke liye dhanyavad.',\n  CANCEL: oid + ' cancel kar diya gaya hai.'\n};\nreturn [{ json: {\n  ok: true,\n  orderUpdate: { Order_ID: oid, Order_Status: rule.to, Payment_Status: rule.pay || order.Payment_Status, Updated_At: nowIso },\n  customerTo: String(cust.WhatsApp_Number || ''),\n  customerText: texts[action],\n  response: { ok: true, message: oid + ' -> ' + rule.to, orderId: oid, status: rule.to }\n} }];"
+      },
+      "id": "ce36e3ed-5e62-433e-93e7-b8d369937622",
+      "name": "Apply Action",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3280,
+        -1760
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              },
+              "id": "f5892e65-f825-4d79-b7b0-4c30d145cede"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "27fdfd77-8377-40bd-8860-f26ac8062ed1",
+      "name": "Action Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3504,
+        -1760
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Order_ID"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Order_ID",
+              "id": "Order_ID",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Order_Status",
+              "id": "Order_Status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Payment_Status",
+              "id": "Payment_Status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Updated_At",
+              "id": "Updated_At",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Order_ID": "={{ $json.orderUpdate.Order_ID }}",
+            "Order_Status": "={{ $json.orderUpdate.Order_Status }}",
+            "Payment_Status": "={{ $json.orderUpdate.Payment_Status }}",
+            "Updated_At": "={{ $json.orderUpdate.Updated_At }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "ef537ba8-5e0a-49eb-8ab6-d9c704604876",
+      "name": "Update Order",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3728,
+        -1840
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "{{WHATSAPP_PHONE_NUMBER_ID}}",
+        "recipientPhoneNumber": "={{ $(\"Apply Action\").item.json.customerTo }}",
+        "textBody": "={{ $(\"Apply Action\").item.json.customerText }}",
+        "additionalFields": {}
+      },
+      "id": "f89591e0-d82c-4a28-a950-22043b4f7813",
+      "name": "Notify Customer",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3952,
+        -1840
+      ],
+      "webhookId": "{{WEBHOOK_ID}}",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "WhatsApp account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $(\"Apply Action\").first().json.response }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "6b94a04d-fdfe-4863-834c-56e3a98a7222",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        4176,
+        -1760
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1"
+        },
+        "options": {}
+      },
+      "id": "48024ce8-5e89-4f4e-b1d5-150dcb4bc7a1",
+      "name": "Read Orders1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2832,
+        -1760
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "4"
+        },
+        "options": {}
+      },
+      "id": "397d79bd-edef-475a-ab2b-526fecc9bc50",
+      "name": "Read Customers1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3056,
+        -1760
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "path": "admin/orders",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1e033b1e-e64a-43cc-875b-f3daa45620fd",
+      "name": "Admin Orders Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        464,
+        -2304
+      ],
+      "webhookId": "{{WEBHOOK_ID}}",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Admin Api Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst q = ($('Admin Orders Webhook').first().json.query) || {};\nconst istKey = (iso) => { if (!iso) return ''; const d = new Date(new Date(iso).getTime() + 5.5 * 3600000); return d.toISOString().slice(0, 10); };\nconst todayKey = istKey(new Date().toISOString());\nconst range = q.range || 'day';\nconst custs = {};\n$('Read Customers2').all().forEach((i) => { const c = i.json; if (c.Customer_ID) custs[c.Customer_ID] = c; });\nconst all = $('Read Orders2').all().map((i) => i.json).filter((o) => o.Order_ID);\nconst inRange = (o) => {\n  const k = istKey(o.Order_DateTime);\n  if (!k) return false;\n  if (range === 'month') return k.slice(0, 7) === String(q.month || todayKey.slice(0, 7));\n  if (range === 'year') return k.slice(0, 4) === String(q.year || todayKey.slice(0, 4));\n  return k === String(q.date || todayKey);\n};\nconst list = all.filter(inRange).sort((a, b) => String(b.Order_DateTime).localeCompare(String(a.Order_DateTime)));\nconst paidStates = ['PAYMENT_VERIFIED', 'PREPARING', 'READY', 'COMPLETED'];\nconst orders = list.map((o) => {\n  const c = custs[o.Customer_ID] || {};\n  return {\n    Order_ID: o.Order_ID,\n    Customer_Name: c.Customer_Name || '',\n    WhatsApp_Number: c.WhatsApp_Number || '',\n    Order_DateTime: o.Order_DateTime,\n    Fulfilment: o.Fulfilment,\n    Total_Cups: Number(o.Total_Cups) || 0,\n    Total_Amount: Number(o.Total_Amount) || 0,\n    Order_Status: o.Order_Status,\n    Payment_Status: o.Payment_Status,\n    UTR_Reference: o.UTR_Reference || '',\n    Delivery_Address: o.Delivery_Address || ''\n  };\n});\nconst summary = {\n  count: orders.length,\n  revenue: orders.filter((o) => paidStates.indexOf(o.Order_Status) !== -1).reduce((s, o) => s + o.Total_Amount, 0),\n  cups: orders.filter((o) => paidStates.indexOf(o.Order_Status) !== -1).reduce((s, o) => s + o.Total_Cups, 0),\n  delivery: orders.filter((o) => o.Fulfilment === 'DELIVERY').length,\n  pickup: orders.filter((o) => o.Fulfilment === 'PICKUP').length,\n  cancelled: orders.filter((o) => o.Order_Status === 'CANCELLED' || o.Order_Status === 'REJECTED').length\n};\nreturn [{ json: { response: { ok: true, orders: orders, summary: summary } } }];\n"
+      },
+      "id": "1fc86215-9850-42cf-858f-3c6fb1465f39",
+      "name": "Build Orders Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        -2304
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1"
+        },
+        "options": {}
+      },
+      "id": "da0e459f-b518-46f7-a646-7aa2a5bccd8f",
+      "name": "Read Orders2",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        688,
+        -2304
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "4"
+        },
+        "options": {}
+      },
+      "id": "6e30580d-f9ee-4323-962e-9a3602f962e5",
+      "name": "Read Customers2",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        912,
+        -2304
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.response }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "de606952-affe-4d5d-8141-d8b64afb10f8",
+      "name": "Respond1",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        -2304
+      ]
+    },
+    {
+      "parameters": {
+        "path": "pay",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "79647827-0961-4be5-876a-fcbdc611bbf7",
+      "name": "Pay Link",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        480,
+        -608
+      ],
+      "webhookId": "{{WEBHOOK_ID}}"
+    },
+    {
+      "parameters": {
+        "jsCode": "const q = $('Pay Link').first().json.query || {};\nconst oid = String(q.o || '');\nconst tok = String(q.t || '');\n\nconst BRAND = '\\u092e\\u0928\\u094b\\u0939\\u0930 \\u091a\\u093e\\u092f';\nconst TAGLINE = '\\u092e\\u0928 \\u0915\\u094b \\u0939\\u0930\\u0947\\u2026 ' + BRAND + '!';\nconst CAUTION = 'Button se app na khule to WhatsApp par bheja gaya QR scan karein.';\n\nconst esc = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n\nconst CSS = [\n':root{--bg:#EDE0D2;--clay:#F8EEE4;--wine:#872B36;--brown:#493129;--muted:#9D8171;--shadow-dark:#D2BDAA;--shadow-light:#FFF9F2;--scene-h:25vh}',\n'@media(min-width:768px){:root{--scene-h:20vh}}',\n'*{margin:0;padding:0;box-sizing:border-box}',\n'html,body{min-height:100%;scrollbar-width:thin}',\n'body{min-height:100vh;font-family:\"Nunito\",sans-serif;color:var(--brown);background:radial-gradient(ellipse at 50% 5%,#FFF8F0 0%,#F1E4D7 48%,#E7D6C5 100%);display:flex;align-items:center;justify-content:center;padding:clamp(14px,3vh,30px) 14px}',\n'.wrap{width:100%;max-width:410px;animation:appear .7s cubic-bezier(.2,.8,.2,1) both}',\n'@media(min-width:768px){.wrap{max-width:450px}}',\n'@keyframes appear{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}',\n'.clay{background:linear-gradient(145deg,#FFF8F1,#F4E7DA);border:1px solid rgba(255,255,255,.75);border-radius:30px;box-shadow:12px 12px 26px rgba(154,119,91,.22),-10px -10px 24px rgba(255,255,255,.85),inset 1px 1px 2px rgba(255,255,255,.95),inset -1px -1px 2px rgba(180,140,110,.12)}',\n'.head{padding:14px 20px 17px;position:relative;overflow:hidden}',\n'.head:before{content:\"\";position:absolute;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.65),transparent 70%);top:-115px;left:50%;transform:translateX(-50%);pointer-events:none}',\n'.scene{position:relative;height:var(--scene-h);min-height:110px;display:flex;justify-content:center;align-items:flex-end}',\n'.stage{position:absolute;bottom:0;left:50%;width:200px;height:190px;transform-origin:50% 100%;transform:translateX(-50%) scale(.5)}',\n'.steam{position:absolute;bottom:150px;width:14px;height:58px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(150,120,100,.45),rgba(150,120,100,0) 70%);filter:blur(3px);opacity:0;animation:rise 3.2s ease-in-out infinite}',\n'.steam.s1{left:calc(50% - 26px)}',\n'.steam.s2{left:calc(50% - 6px);animation-delay:1s;height:70px}',\n'.steam.s3{left:calc(50% + 14px);animation-delay:2s}',\n'@keyframes rise{0%{opacity:0;transform:translateY(20px) scale(.6) rotate(-6deg)}35%{opacity:.85}100%{opacity:0;transform:translateY(-50px) scale(1.5) rotate(8deg)}}',\n'.cup-wrap{position:absolute;inset:0;animation:bob 4s ease-in-out infinite}',\n'@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}',\n'.saucer{position:absolute;bottom:0;left:0;width:200px;height:34px;border-radius:50%;background:linear-gradient(145deg,#FFFDF8,#E8D3BE);box-shadow:0 16px 22px rgba(74,51,44,.24),inset 3px 3px 6px rgba(255,255,255,.95),inset -4px -4px 7px rgba(160,115,80,.2)}',\n'.saucer:after{content:\"\";position:absolute;left:30px;top:6px;width:140px;height:20px;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#EBD2B5,#D5B38F);box-shadow:inset 0 2px 4px rgba(90,60,40,.3)}',\n'.ground{position:absolute;bottom:-14px;left:10px;width:180px;height:18px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(74,51,44,.28),rgba(74,51,44,0) 70%);filter:blur(4px)}',\n'.cup{position:absolute;bottom:24px;left:38px;width:124px;height:110px;border-radius:8px 8px 58px 58px / 8px 8px 46px 46px;background:linear-gradient(90deg,rgba(255,255,255,.35) 0%,rgba(255,255,255,0) 18%,rgba(0,0,0,0) 80%,rgba(60,10,15,.35) 100%),linear-gradient(180deg,#B94F58 0%,#8F3038 55%,#681D27 100%);box-shadow:inset 7px 0 12px rgba(255,255,255,.3),inset -10px -6px 14px rgba(40,6,10,.4),0 8px 13px rgba(74,51,44,.25)}',\n'.cup:before{content:\"\";position:absolute;top:-10px;left:-4px;width:132px;height:24px;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#7A3B2E 0%,#4A2A21 45%,#2E1A14 100%);box-shadow:0 1px 0 rgba(255,255,255,.3),inset 0 2px 4px rgba(0,0,0,.5)}',\n'.cup:after{content:\"\";position:absolute;top:-6px;left:10px;width:112px;height:14px;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#C98A4A,#8A4E22 70%);box-shadow:inset 0 1px 2px rgba(255,220,170,.4)}',\n'.handle{position:absolute;right:-34px;top:26px;width:44px;height:54px;border-radius:0 40px 40px 0;border:12px solid #8F3038;border-left:none;box-shadow:inset -3px 0 5px rgba(40,6,10,.35),3px 3px 6px rgba(74,51,44,.2)}',\n'.band{position:absolute;left:0;right:0;top:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;font-family:\"Noto Sans Devanagari\",sans-serif;font-weight:800;font-size:17px;line-height:1.2;color:#FFE7BE;text-shadow:0 1px 2px rgba(60,10,15,.6);letter-spacing:.5px}',\n'.band small{display:block;font-size:9px;font-weight:800;letter-spacing:2px;color:#F6D9A8;margin-top:3px;text-shadow:none}',\n'.gold-line{position:absolute;left:14px;right:14px;height:2px;background:linear-gradient(90deg,transparent,#E8C98F,transparent)}',\n'.gold-line.a{top:40px}.gold-line.b{top:78px}',\n'.brand{font-family:\"Noto Sans Devanagari\",sans-serif;font-size:clamp(21px,5vw,25px);font-weight:800;color:var(--wine);text-align:center;margin-top:5px;text-shadow:1px 1px 1px rgba(255,255,255,.9)}',\n'.tag{font-family:\"Noto Sans Devanagari\",sans-serif;font-size:13px;color:var(--muted);text-align:center;margin-top:4px;letter-spacing:.2px}',\n'.body{padding:22px 21px 20px;margin-top:17px}',\n'.amt{text-align:center;font-size:clamp(36px,9vw,48px);font-weight:900;color:var(--wine);letter-spacing:-1.5px;padding:17px 14px;border-radius:24px;margin-bottom:9px;background:linear-gradient(145deg,#F3E4D6,#FFF8F0);text-shadow:1px 1px 1px #fff;box-shadow:inset 7px 7px 14px rgba(196,165,138,.3),inset -7px -7px 14px rgba(255,255,255,.95)}',\n'.cap{text-align:center;color:var(--muted);font-size:13px;font-weight:700;margin-bottom:19px;letter-spacing:.3px}',\n'.rows{padding:5px 17px;border-radius:22px;margin-bottom:19px;background:linear-gradient(145deg,#F7EADD,#FFF8F1);box-shadow:inset 5px 5px 10px rgba(196,165,138,.25),inset -5px -5px 10px rgba(255,255,255,.95)}',\n'.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;font-size:14px}',\n'.row+.row{border-top:1px solid rgba(208,181,158,.4)}',\n'.k{color:var(--muted);font-weight:700}.v{font-weight:900;color:#594037;text-align:right;overflow-wrap:anywhere}',\n'.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:58px;border:1px solid rgba(255,255,255,.35);border-radius:21px;background:linear-gradient(145deg,#A8444D,#79232D);color:#fff;font-family:inherit;font-size:16px;font-weight:900;cursor:pointer;text-decoration:none;box-shadow:8px 9px 17px rgba(110,31,40,.3),-4px -4px 10px rgba(255,255,255,.85),inset 2px 2px 5px rgba(255,255,255,.28),inset -2px -2px 5px rgba(50,0,5,.15);transition:transform .2s,box-shadow .2s,filter .2s;letter-spacing:.2px}',\n'.btn:hover{filter:brightness(1.07);transform:translateY(-2px);box-shadow:10px 12px 20px rgba(110,31,40,.34),-4px -4px 10px rgba(255,255,255,.85),inset 2px 2px 5px rgba(255,255,255,.28)}',\n'.btn:active{transform:scale(.975) translateY(2px);box-shadow:inset 5px 5px 10px rgba(50,0,5,.25),inset -3px -3px 7px rgba(255,255,255,.15)}',\n'.note{margin-top:18px;padding:15px;border-radius:19px;background:linear-gradient(145deg,#F4E5D8,#FFF8F1);font-size:13px;line-height:1.7;color:#79504A;text-align:center;box-shadow:inset 4px 4px 9px rgba(196,165,138,.24),inset -4px -4px 9px rgba(255,255,255,.95)}',\n'.note b{color:var(--wine);display:block;margin-bottom:5px;font-weight:900}',\n'.foot{text-align:center;color:#A48C7B;font-size:10px;padding:17px 0 7px;font-weight:900;letter-spacing:1.8px;text-shadow:1px 1px 1px rgba(255,255,255,.8)}',\n'.err{padding:30px 22px;text-align:center}.err h3{color:var(--wine);font-size:20px;margin-bottom:11px}.err p{color:#806B5C;font-size:13px;line-height:1.8}',\n'@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}'\n].join('\\n');\n\nconst SCRIPT = [\n'(function(){',\n'var stage=document.getElementById(\"stage\");var scene=document.getElementById(\"scene\");',\n'function fit(){var share=window.innerWidth>=768?0.20:0.25;var target=window.innerHeight*share;var s=Math.max(0.35,Math.min(target/190,1.2));scene.style.height=target+\"px\";stage.style.transform=\"translateX(-50%) scale(\"+s+\")\";}',\n'fit();window.addEventListener(\"resize\",fit);window.addEventListener(\"orientationchange\",fit);',\n'})();'\n].join('\\n');\n\nconst page = (title, body) => '<!DOCTYPE html><html lang=\"hi\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><meta name=\"robots\" content=\"noindex\"><meta name=\"theme-color\" content=\"#8F3038\"><title>' + esc(title) + '</title><link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"><link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin><link href=\"https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Noto+Sans+Devanagari:wght@600;800&display=swap\" rel=\"stylesheet\"><style>' + CSS + '</style></head><body><div class=\"wrap\">' + body + '<div class=\"foot\">SECURE PAYMENT</div></div><script>' + SCRIPT + '</script></body></html>';\n\nconst head = '<div class=\"clay head\"><div class=\"scene\" id=\"scene\"><div class=\"stage\" id=\"stage\"><span class=\"steam s1\"></span><span class=\"steam s2\"></span><span class=\"steam s3\"></span><div class=\"cup-wrap\"><div class=\"ground\"></div><div class=\"saucer\"></div><div class=\"cup\"><div class=\"gold-line a\"></div><div class=\"band\">' + BRAND + '<small>MANOHAR CHAI</small></div><div class=\"gold-line b\"></div><div class=\"handle\"></div></div></div></div></div><div class=\"brand\">' + BRAND + '</div><div class=\"tag\">' + TAGLINE + '</div></div>';\n\nconst errorBody = (msg) => head + '<div class=\"clay body err\"><h3>Link valid nahi hai</h3><p>' + esc(msg) + '</p></div>';\nconst fail = (msg) => [{ json: { html: page('Manohar Chai - Payment', errorBody(msg || 'Ye payment link valid nahi hai. WhatsApp par naya order karein.')) } }];\n\nif (!/^MC-[A-Z0-9]+$/.test(oid) || !/^[A-Za-z0-9]{20,64}$/.test(tok)) return fail();\n\nconst WINDOW = 10 * 60 * 1000, PER_ORDER = 20, GLOBAL = 300;\nconst now = Date.now();\nconst sd = $getWorkflowStaticData('global');\nsd.hits = (sd.hits || []).filter((t) => now - t < WINDOW);\nsd.perOrder = sd.perOrder || {};\nfor (const k of Object.keys(sd.perOrder)) { sd.perOrder[k] = sd.perOrder[k].filter((t) => now - t < WINDOW); if (!sd.perOrder[k].length) delete sd.perOrder[k]; }\nif (sd.hits.length >= GLOBAL) return fail('Abhi bahut zyada requests hain. Thodi der baad dobara kholein.');\nconst orderHits = sd.perOrder[oid] || [];\nif (orderHits.length >= PER_ORDER) return fail('Is link par bahut baar kholne ki koshish hui hai. Thodi der baad dobara kholein.');\nsd.hits.push(now); orderHits.push(now); sd.perOrder[oid] = orderHits;\n\nconst orders = $('Read Orders').all().map((i) => i.json);\nconst order = orders.find((o) => String(o.Order_ID || '') === oid);\nif (!order || !order.Pay_Token) return fail();\n\nconst a = String(order.Pay_Token), b = tok;\nlet diff = a.length ^ b.length;\nfor (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);\nif (diff !== 0) return fail();\n\nif (String(order.Order_Status) !== 'PAYMENT_PENDING') {\n  return [{ json: { html: page('Manohar Chai - Payment', errorBody('Order ' + oid + ' ka payment ab nahi ho sakta. Status: ' + String(order.Order_Status).replace(/_/g, ' ').toLowerCase() + '.')) } }];\n}\n\nconst settings = {};\n$('Read Settings').all().forEach((i) => { if (i.json.Key) settings[i.json.Key] = String(i.json.Value || '').trim(); });\nconst upi = settings.Merchant_UPI_ID || '';\nconst merchantName = settings.Merchant_Name || 'Manohar Chai';\nconst amount = Number(order.Total_Amount);\nif (!upi || !(amount > 0)) return fail('Payment configuration mein problem hai. Kripya merchant se contact karein.');\nconst amt = amount.toFixed(2);\n\nconst link = 'upi://pay?pa=' + encodeURIComponent(upi) + '&pn=' + encodeURIComponent(merchantName) + '&am=' + amt + '&cu=INR&tn=' + encodeURIComponent(oid);\n\nconst body = head +\n  '<div class=\"clay body\"><div class=\"amt\">\\u20b9' + amt + '</div><div class=\"cap\">Total amount payable</div>' +\n  '<div class=\"rows\"><div class=\"row\"><span class=\"k\">Order ID</span><span class=\"v\">' + esc(oid) + '</span></div>' +\n  '<div class=\"row\"><span class=\"k\">Merchant</span><span class=\"v\">' + esc(merchantName) + '</span></div>' +\n  '<div class=\"row\"><span class=\"k\">Payment method</span><span class=\"v\">UPI</span></div></div>' +\n  '<a class=\"btn\" href=\"' + esc(link) + '\">Pay \\u20b9' + amt + ' with UPI</a>' +\n  '<div class=\"note\"><b>' + esc(CAUTION) + '</b>Amount \\u20b9' + amt + ' pehle se fix hai. Payment ke baad WhatsApp par 12 digit ka UTR bhejein.</div></div>';\n\nreturn [{ json: { html: page('Manohar Chai - Payment', body) } }];\n"
+      },
+      "id": "228e5d47-0c3a-46b8-9d09-53e67143867c",
+      "name": "Build Pay Page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        -608
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Robots-Tag",
+                "value": "noindex"
+              }
+            ]
+          }
+        }
+      },
+      "id": "25daf08b-e905-40e1-9622-e9f2ac7b45ad",
+      "name": "Send Page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1376,
+        -608
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1"
+        },
+        "options": {}
+      },
+      "id": "cbc7c25a-49b7-46a5-8c35-0eb623ca482c",
+      "name": "Read Orders3",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        704,
+        -608
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{GOOGLE_SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "7"
+        },
+        "options": {}
+      },
+      "id": "f7fb6fcd-a34d-4360-b666-c13a07427c93",
+      "name": "Read Settings1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        928,
+        -608
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const q = $('Pay Link').first().json.query || {};\nconst oid = String(q.o || '');\nconst tok = String(q.t || '');\n\nconst BRAND = '\\u092e\\u0928\\u094b\\u0939\\u0930 \\u091a\\u093e\\u092f';\nconst TAGLINE = '\\u092e\\u0928 \\u0915\\u094b \\u0939\\u0930\\u0947\\u2026 ' + BRAND + '!';\nconst CAUTION = 'Button se app na khule to WhatsApp par bheja gaya QR scan karein.';\n\nconst esc = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n\nconst CSS = [\n':root{--bg:#EDE0D2;--clay:#F8EEE4;--wine:#872B36;--brown:#493129;--muted:#9D8171;--shadow-dark:#D2BDAA;--shadow-light:#FFF9F2;--scene-h:25vh}',\n'@media(min-width:768px){:root{--scene-h:20vh}}',\n'*{margin:0;padding:0;box-sizing:border-box}',\n'html,body{min-height:100%;scrollbar-width:thin}',\n'body{min-height:100vh;font-family:\"Nunito\",sans-serif;color:var(--brown);background:radial-gradient(ellipse at 50% 5%,#FFF8F0 0%,#F1E4D7 48%,#E7D6C5 100%);display:flex;align-items:center;justify-content:center;padding:clamp(14px,3vh,30px) 14px}',\n'.wrap{width:100%;max-width:410px;animation:appear .7s cubic-bezier(.2,.8,.2,1) both}',\n'@media(min-width:768px){.wrap{max-width:450px}}',\n'@keyframes appear{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}',\n'.clay{background:linear-gradient(145deg,#FFF8F1,#F4E7DA);border:1px solid rgba(255,255,255,.75);border-radius:30px;box-shadow:12px 12px 26px rgba(154,119,91,.22),-10px -10px 24px rgba(255,255,255,.85),inset 1px 1px 2px rgba(255,255,255,.95),inset -1px -1px 2px rgba(180,140,110,.12)}',\n'.head{padding:14px 20px 17px;position:relative;overflow:hidden}',\n'.head:before{content:\"\";position:absolute;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.65),transparent 70%);top:-115px;left:50%;transform:translateX(-50%);pointer-events:none}',\n'.scene{position:relative;height:var(--scene-h);min-height:110px;display:flex;justify-content:center;align-items:flex-end}',\n'.stage{position:absolute;bottom:0;left:50%;width:200px;height:190px;transform-origin:50% 100%;transform:translateX(-50%) scale(.5)}',\n'.steam{position:absolute;bottom:150px;width:14px;height:58px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(150,120,100,.45),rgba(150,120,100,0) 70%);filter:blur(3px);opacity:0;animation:rise 3.2s ease-in-out infinite}',\n'.steam.s1{left:calc(50% - 26px)}',\n'.steam.s2{left:calc(50% - 6px);animation-delay:1s;height:70px}',\n'.steam.s3{left:calc(50% + 14px);animation-delay:2s}',\n'@keyframes rise{0%{opacity:0;transform:translateY(20px) scale(.6) rotate(-6deg)}35%{opacity:.85}100%{opacity:0;transform:translateY(-50px) scale(1.5) rotate(8deg)}}',\n'.cup-wrap{position:absolute;inset:0;animation:bob 4s ease-in-out infinite}',\n'@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}',\n'.saucer{position:absolute;bottom:0;left:0;width:200px;height:34px;border-radius:50%;background:linear-gradient(145deg,#FFFDF8,#E8D3BE);box-shadow:0 16px 22px rgba(74,51,44,.24),inset 3px 3px 6px rgba(255,255,255,.95),inset -4px -4px 7px rgba(160,115,80,.2)}',\n'.saucer:after{content:\"\";position:absolute;left:30px;top:6px;width:140px;height:20px;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#EBD2B5,#D5B38F);box-shadow:inset 0 2px 4px rgba(90,60,40,.3)}',\n'.ground{position:absolute;bottom:-14px;left:10px;width:180px;height:18px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(74,51,44,.28),rgba(74,51,44,0) 70%);filter:blur(4px)}',\n'.cup{position:absolute;bottom:24px;left:38px;width:124px;height:110px;border-radius:8px 8px 58px 58px / 8px 8px 46px 46px;background:linear-gradient(90deg,rgba(255,255,255,.35) 0%,rgba(255,255,255,0) 18%,rgba(0,0,0,0) 80%,rgba(60,10,15,.35) 100%),linear-gradient(180deg,#B94F58 0%,#8F3038 55%,#681D27 100%);box-shadow:inset 7px 0 12px rgba(255,255,255,.3),inset -10px -6px 14px rgba(40,6,10,.4),0 8px 13px rgba(74,51,44,.25)}',\n'.cup:before{content:\"\";position:absolute;top:-10px;left:-4px;width:132px;height:24px;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#7A3B2E 0%,#4A2A21 45%,#2E1A14 100%);box-shadow:0 1px 0 rgba(255,255,255,.3),inset 0 2px 4px rgba(0,0,0,.5)}',\n'.cup:after{content:\"\";position:absolute;top:-6px;left:10px;width:112px;height:14px;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#C98A4A,#8A4E22 70%);box-shadow:inset 0 1px 2px rgba(255,220,170,.4)}',\n'.handle{position:absolute;right:-34px;top:26px;width:44px;height:54px;border-radius:0 40px 40px 0;border:12px solid #8F3038;border-left:none;box-shadow:inset -3px 0 5px rgba(40,6,10,.35),3px 3px 6px rgba(74,51,44,.2)}',\n'.band{position:absolute;left:0;right:0;top:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;font-family:\"Noto Sans Devanagari\",sans-serif;font-weight:800;font-size:17px;line-height:1.2;color:#FFE7BE;text-shadow:0 1px 2px rgba(60,10,15,.6);letter-spacing:.5px}',\n'.band small{display:block;font-size:9px;font-weight:800;letter-spacing:2px;color:#F6D9A8;margin-top:3px;text-shadow:none}',\n'.gold-line{position:absolute;left:14px;right:14px;height:2px;background:linear-gradient(90deg,transparent,#E8C98F,transparent)}',\n'.gold-line.a{top:40px}.gold-line.b{top:78px}',\n'.brand{font-family:\"Noto Sans Devanagari\",sans-serif;font-size:clamp(21px,5vw,25px);font-weight:800;color:var(--wine);text-align:center;margin-top:5px;text-shadow:1px 1px 1px rgba(255,255,255,.9)}',\n'.tag{font-family:\"Noto Sans Devanagari\",sans-serif;font-size:13px;color:var(--muted);text-align:center;margin-top:4px;letter-spacing:.2px}',\n'.body{padding:22px 21px 20px;margin-top:17px}',\n'.amt{text-align:center;font-size:clamp(36px,9vw,48px);font-weight:900;color:var(--wine);letter-spacing:-1.5px;padding:17px 14px;border-radius:24px;margin-bottom:9px;background:linear-gradient(145deg,#F3E4D6,#FFF8F0);text-shadow:1px 1px 1px #fff;box-shadow:inset 7px 7px 14px rgba(196,165,138,.3),inset -7px -7px 14px rgba(255,255,255,.95)}',\n'.cap{text-align:center;color:var(--muted);font-size:13px;font-weight:700;margin-bottom:19px;letter-spacing:.3px}',\n'.rows{padding:5px 17px;border-radius:22px;margin-bottom:19px;background:linear-gradient(145deg,#F7EADD,#FFF8F1);box-shadow:inset 5px 5px 10px rgba(196,165,138,.25),inset -5px -5px 10px rgba(255,255,255,.95)}',\n'.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;font-size:14px}',\n'.row+.row{border-top:1px solid rgba(208,181,158,.4)}',\n'.k{color:var(--muted);font-weight:700}.v{font-weight:900;color:#594037;text-align:right;overflow-wrap:anywhere}',\n'.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:58px;border:1px solid rgba(255,255,255,.35);border-radius:21px;background:linear-gradient(145deg,#A8444D,#79232D);color:#fff;font-family:inherit;font-size:16px;font-weight:900;cursor:pointer;text-decoration:none;box-shadow:8px 9px 17px rgba(110,31,40,.3),-4px -4px 10px rgba(255,255,255,.85),inset 2px 2px 5px rgba(255,255,255,.28),inset -2px -2px 5px rgba(50,0,5,.15);transition:transform .2s,box-shadow .2s,filter .2s;letter-spacing:.2px}',\n'.btn:hover{filter:brightness(1.07);transform:translateY(-2px);box-shadow:10px 12px 20px rgba(110,31,40,.34),-4px -4px 10px rgba(255,255,255,.85),inset 2px 2px 5px rgba(255,255,255,.28)}',\n'.btn:active{transform:scale(.975) translateY(2px);box-shadow:inset 5px 5px 10px rgba(50,0,5,.25),inset -3px -3px 7px rgba(255,255,255,.15)}',\n'.note{margin-top:18px;padding:15px;border-radius:19px;background:linear-gradient(145deg,#F4E5D8,#FFF8F1);font-size:13px;line-height:1.7;color:#79504A;text-align:center;box-shadow:inset 4px 4px 9px rgba(196,165,138,.24),inset -4px -4px 9px rgba(255,255,255,.95)}',\n'.note b{color:var(--wine);display:block;margin-bottom:5px;font-weight:900}',\n'.foot{text-align:center;color:#A48C7B;font-size:10px;padding:17px 0 7px;font-weight:900;letter-spacing:1.8px;text-shadow:1px 1px 1px rgba(255,255,255,.8)}',\n'.err{padding:30px 22px;text-align:center}.err h3{color:var(--wine);font-size:20px;margin-bottom:11px}.err p{color:#806B5C;font-size:13px;line-height:1.8}',\n'@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}'\n].join('\\n');\n\nconst SCRIPT = [\n'(function(){',\n'var stage=document.getElementById(\"stage\");var scene=document.getElementById(\"scene\");',\n'function fit(){var share=window.innerWidth>=768?0.20:0.25;var target=window.innerHeight*share;var s=Math.max(0.35,Math.min(target/190,1.2));scene.style.height=target+\"px\";stage.style.transform=\"translateX(-50%) scale(\"+s+\")\";}',\n'fit();window.addEventListener(\"resize\",fit);window.addEventListener(\"orientationchange\",fit);',\n'})();'\n].join('\\n');\n\nconst page = (title, body) => '<!DOCTYPE html><html lang=\"hi\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><meta name=\"robots\" content=\"noindex\"><meta name=\"theme-color\" content=\"#8F3038\"><title>' + esc(title) + '</title><link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"><link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin><link href=\"https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Noto+Sans+Devanagari:wght@600;800&display=swap\" rel=\"stylesheet\"><style>' + CSS + '</style></head><body><div class=\"wrap\">' + body + '<div class=\"foot\">SECURE PAYMENT</div></div><script>' + SCRIPT + '</script></body></html>';\n\nconst head = '<div class=\"clay head\"><div class=\"scene\" id=\"scene\"><div class=\"stage\" id=\"stage\"><span class=\"steam s1\"></span><span class=\"steam s2\"></span><span class=\"steam s3\"></span><div class=\"cup-wrap\"><div class=\"ground\"></div><div class=\"saucer\"></div><div class=\"cup\"><div class=\"gold-line a\"></div><div class=\"band\">' + BRAND + '<small>MANOHAR CHAI</small></div><div class=\"gold-line b\"></div><div class=\"handle\"></div></div></div></div></div><div class=\"brand\">' + BRAND + '</div><div class=\"tag\">' + TAGLINE + '</div></div>';\n\nconst errorBody = (msg) => head + '<div class=\"clay body err\"><h3>Link valid nahi hai</h3><p>' + esc(msg) + '</p></div>';\nconst fail = (msg) => [{ json: { html: page('Manohar Chai - Payment', errorBody(msg || 'Ye payment link valid nahi hai. WhatsApp par naya order karein.')) } }];\n\nif (!/^MC-[A-Z0-9]+$/.test(oid) || !/^[A-Za-z0-9]{20,64}$/.test(tok)) return fail();\n\nconst WINDOW = 10 * 60 * 1000, PER_ORDER = 20, GLOBAL = 300;\nconst now = Date.now();\nconst sd = $getWorkflowStaticData('global');\nsd.hits = (sd.hits || []).filter((t) => now - t < WINDOW);\nsd.perOrder = sd.perOrder || {};\nfor (const k of Object.keys(sd.perOrder)) { sd.perOrder[k] = sd.perOrder[k].filter((t) => now - t < WINDOW); if (!sd.perOrder[k].length) delete sd.perOrder[k]; }\nif (sd.hits.length >= GLOBAL) return fail('Abhi bahut zyada requests hain. Thodi der baad dobara kholein.');\nconst orderHits = sd.perOrder[oid] || [];\nif (orderHits.length >= PER_ORDER) return fail('Is link par bahut baar kholne ki koshish hui hai. Thodi der baad dobara kholein.');\nsd.hits.push(now); orderHits.push(now); sd.perOrder[oid] = orderHits;\n\nconst orders = $('Read Orders3').all().map((i) => i.json);\nconst order = orders.find((o) => String(o.Order_ID || '') === oid);\nif (!order || !order.Pay_Token) return fail();\n\nconst a = String(order.Pay_Token), b = tok;\nlet diff = a.length ^ b.length;\nfor (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);\nif (diff !== 0) return fail();\n\nif (String(order.Order_Status) !== 'PAYMENT_PENDING') {\n  return [{ json: { html: page('Manohar Chai - Payment', errorBody('Order ' + oid + ' ka payment ab nahi ho sakta. Status: ' + String(order.Order_Status).replace(/_/g, ' ').toLowerCase() + '.')) } }];\n}\n\nconst settings = {};\n$('Read Settings1').all().forEach((i) => { if (i.json.Key) settings[i.json.Key] = String(i.json.Value || '').trim(); });\nconst upi = settings.Merchant_UPI_ID || '';\nconst merchantName = settings.Merchant_Name || 'Manohar Chai';\nconst amount = Number(order.Total_Amount);\nif (!upi || !(amount > 0)) return fail('Payment configuration mein problem hai. Kripya merchant se contact karein.');\nconst amt = amount.toFixed(2);\n\nconst link = 'upi://pay?pa=' + encodeURIComponent(upi) + '&pn=' + encodeURIComponent(merchantName) + '&am=' + amt + '&cu=INR&tn=' + encodeURIComponent(oid);\n\nconst body = head +\n  '<div class=\"clay body\"><div class=\"amt\">\\u20b9' + amt + '</div><div class=\"cap\">Total amount payable</div>' +\n  '<div class=\"rows\"><div class=\"row\"><span class=\"k\">Order ID</span><span class=\"v\">' + esc(oid) + '</span></div>' +\n  '<div class=\"row\"><span class=\"k\">Merchant</span><span class=\"v\">' + esc(merchantName) + '</span></div>' +\n  '<div class=\"row\"><span class=\"k\">Payment method</span><span class=\"v\">UPI</span></div></div>' +\n  '<a class=\"btn\" href=\"' + esc(link) + '\">Pay \\u20b9' + amt + ' with UPI</a>' +\n  '<div class=\"note\"><b>' + esc(CAUTION) + '</b>Amount \\u20b9' + amt + ' pehle se fix hai. Payment ke baad WhatsApp par 12 digit ka UTR bhejein.</div></div>';\n\nreturn [{ json: { html: page('Manohar Chai - Payment', body) } }];\n"
+      },
+      "id": "5b467660-fc68-4486-a5fc-359a0499f452",
+      "name": "Build Pay Page - Fixed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        -832
+      ],
+      "notes": "Duplicate of original Build Pay Page. Fixed references to Read Orders3 and Read Settings1. Original node preserved and disabled."
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WhatsApp Incoming": {
+      "main": [
+        [
+          {
+            "node": "Read Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Message": {
+      "main": [
+        [
+          {
+            "node": "Read Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Customers": {
+      "main": [
+        [
+          {
+            "node": "Read Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Products": {
+      "main": [
+        [
+          {
+            "node": "Read Orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Orders": {
+      "main": [
+        [
+          {
+            "node": "Process Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Message": {
+      "main": [
+        [
+          {
+            "node": "Route By Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route By Action": {
+      "main": [
+        [
+          {
+            "node": "Send Customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Customer Row (Flow)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Customer Row (Order)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Customer Row (UTR)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Order Update Row (Admin)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Customer": {
+      "main": [
+        [
+          {
+            "node": "Notify Admin?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Admin?": {
+      "main": [
+        [
+          {
+            "node": "Send Admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Row (Flow)": {
+      "main": [
+        [
+          {
+            "node": "Save Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Customer": {
+      "main": [
+        [
+          {
+            "node": "Send Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Row (Order)": {
+      "main": [
+        [
+          {
+            "node": "Save Customer (Order)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Customer (Order)": {
+      "main": [
+        [
+          {
+            "node": "Order Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order Row": {
+      "main": [
+        [
+          {
+            "node": "Save Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Order": {
+      "main": [
+        [
+          {
+            "node": "Expand Order Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expand Order Items": {
+      "main": [
+        [
+          {
+            "node": "Save Order Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Order Items": {
+      "main": [
+        [
+          {
+            "node": "Send QR Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Row (UTR)": {
+      "main": [
+        [
+          {
+            "node": "Save Customer (UTR)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Customer (UTR)": {
+      "main": [
+        [
+          {
+            "node": "Payment Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payment Row": {
+      "main": [
+        [
+          {
+            "node": "Save Payment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Payment": {
+      "main": [
+        [
+          {
+            "node": "Order Update Row (Payment)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order Update Row (Payment)": {
+      "main": [
+        [
+          {
+            "node": "Update Order Payment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Order Payment": {
+      "main": [
+        [
+          {
+            "node": "Send Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order Update Row (Admin)": {
+      "main": [
+        [
+          {
+            "node": "Update Order Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Order Status": {
+      "main": [
+        [
+          {
+            "node": "Send Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send QR Image": {
+      "main": [
+        [
+          {
+            "node": "Send Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Admin Action Webhook": {
+      "main": [
+        [
+          {
+            "node": "Read Orders1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Action": {
+      "main": [
+        [
+          {
+            "node": "Action Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action Valid?": {
+      "main": [
+        [
+          {
+            "node": "Update Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Order": {
+      "main": [
+        [
+          {
+            "node": "Notify Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Customer": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Orders1": {
+      "main": [
+        [
+          {
+            "node": "Read Customers1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Customers1": {
+      "main": [
+        [
+          {
+            "node": "Apply Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Admin Orders Webhook": {
+      "main": [
+        [
+          {
+            "node": "Read Orders2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Orders Response": {
+      "main": [
+        [
+          {
+            "node": "Respond1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Orders2": {
+      "main": [
+        [
+          {
+            "node": "Read Customers2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Customers2": {
+      "main": [
+        [
+          {
+            "node": "Build Orders Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pay Link": {
+      "main": [
+        [
+          {
+            "node": "Read Orders3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Orders3": {
+      "main": [
+        [
+          {
+            "node": "Read Settings1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Settings1": {
+      "main": [
+        [
+          {
+            "node": "Build Pay Page - Fixed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Pay Page - Fixed": {
+      "main": [
+        [
+          {
+            "node": "Send Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "GnjDzuoEUwuffxdT",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "{{VERSION_ID}}",
+  "meta": {
+    "instanceId": "{{INSTANCE_ID}}"
+  },
+  "nodeGroups": [],
+  "id": "{{WORKFLOW_ID}}",
+  "tags": []
+}
