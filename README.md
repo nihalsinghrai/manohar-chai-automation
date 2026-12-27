@@ -1,5 +1,7 @@
 # Manohar Chai: WhatsApp Chai Ordering Bot with UPI Payment Links (n8n)
 
+Built by **Nihal Singh Rai**, Automation Developer · [Portfolio](https://nihalsinghrai.github.io) · [GitHub](https://github.com/nihalsinghrai) · [LinkedIn](https://www.linkedin.com/in/nihalsinghrai/)
+
 Demo: https://manohar-chai-dashboard-demo.vercel.app
 Password: chai-demo-2026
 
